@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Thông tin cá nhân</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <header class="topbar-public">
+    <div class="brand">SHOP ONLINE</div>
+    <nav class="nav-public">
+      <a href="/index.html">Trang chủ</a>
+      <a href="/customer/orders.html">Đơn hàng</a>
+      <a href="/customer/profile.html" class="active">Thông tin</a>
+      <button id="btnLogout" class="btn btn-secondary btn-sm">Đăng xuất</button>
+    </nav>
+  </header>
+  <main class="container">
+    <h2>Thông tin cá nhân</h2>
+    <div id="feedback" class="alert hidden"></div>
+    <form id="profileForm" style="max-width: 420px;">
+      <div class="form-group"><label>Họ tên</label><input name="fullName" required /></div>
+      <div class="form-group"><label>Số điện thoại</label><input name="phone" required /></div>
+      <div class="form-group"><label>Email</label><input name="email" type="email" /></div>
+      <div class="form-group"><label>Địa chỉ</label><input name="address" required /></div>
+      <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+    </form>
+  </main>
+  <script src="/assets/common.js"></script>
+  <script>
+    const TOKEN_KEY = 'shop_customer_token';
+    const INFO_KEY = 'shop_customer_info';
+    function getToken() { return localStorage.getItem(TOKEN_KEY); }
+    function clearSession() { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(INFO_KEY); }
+    if (!getToken()) { location.href = '/index.html'; }
+
+    async function api(path, options = {}) {
+      const token = getToken();
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`/api${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { clearSession(); location.href = '/index.html'; }
+      if (!res.ok) throw new Error(data.message || `Lỗi HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadProfile() {
+      const data = await api('/customers/me');
+      const c = data.data;
+      const form = document.getElementById('profileForm');
+      form.fullName.value = c.full_name || '';
+      form.phone.value = c.phone || '';
+      form.email.value = c.email || '';
+      form.address.value = c.address || '';
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = Object.fromEntries(fd.entries());
+      const fb = document.getElementById('feedback');
+      fb.classList.add('hidden');
+      try {
+        await api('/customers/me', { method: 'PUT', body: JSON.stringify(payload) });
+        fb.className = 'alert alert-success';
+        fb.textContent = 'Cập nhật thành công';
+        fb.classList.remove('hidden');
+        const info = JSON.parse(localStorage.getItem(INFO_KEY) || '{}');
+        localStorage.setItem(INFO_KEY, JSON.stringify({ ...info, ...payload }));
+      } catch (err) {
+        fb.className = 'alert alert-error';
+        fb.textContent = err.message;
+        fb.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      clearSession();
+      location.href = '/index.html';
+    });
+
+    loadProfile().catch((err) => alert(err.message));
+  </script>
+</body>
+</html>
