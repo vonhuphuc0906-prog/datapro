@@ -17,3 +17,22 @@ Authorization: Bearer {{token}}
 ### 2. Báo cáo doanh thu theo danh mục & khoảng thời gian
 GET {{base}}/reports/revenue?from=2026-01-01&to=2026-12-31
 Authorization: Bearer {{token}}
+### 3. Báo cáo top sản phẩm bán chạy (mặc định)
+GET {{base}}/reports/top-products
+Authorization: Bearer {{token}}
+
+### 4. Báo cáo top sản phẩm bán chạy (có limit & khoảng thời gian)
+GET {{base}}/reports/top-products?limit=5&from=2026-01-01&to=2026-12-31
+Authorization: Bearer {{token}}
+
+### 5. Báo cáo chi tiêu theo khách hàng
+GET {{base}}/reports/customer-spending
+Authorization: Bearer {{token}}
+
+### 6. Báo cáo doanh thu theo ngày
+GET {{base}}/reports/daily-revenue?from=2026-01-01&to=2026-12-31
+Authorization: Bearer {{token}}
+
+### 7. Báo cáo sản phẩm sắp hết hàng
+GET {{base}}/reports/low-stock?threshold=10
+Authorization: Bearer {{token}}
