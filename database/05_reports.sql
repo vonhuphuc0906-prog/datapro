@@ -14,3 +14,21 @@ LEFT JOIN orders o ON o.id = oi.order_id
     AND o.created_at < COALESCE($2::TIMESTAMP, '2100-01-01'::TIMESTAMP)
 GROUP BY c.id, c.name
 ORDER BY total_revenue DESC;
+-- 2. Báo cáo top sản phẩm bán chạy (JOIN + GROUP BY)
+SELECT
+    p.id AS product_id,
+    p.sku,
+    p.name AS product_name,
+    c.name AS category_name,
+    COALESCE(SUM(oi.quantity), 0) AS quantity_sold,
+    COALESCE(SUM(oi.line_total), 0) AS revenue
+FROM products p
+JOIN categories c ON c.id = p.category_id
+JOIN order_items oi ON oi.product_id = p.id
+JOIN orders o ON o.id = oi.order_id
+WHERE o.status <> 'CANCELLED'
+  AND o.created_at >= COALESCE($1::TIMESTAMP, '1970-01-01'::TIMESTAMP)
+  AND o.created_at < COALESCE($2::TIMESTAMP, '2100-01-01'::TIMESTAMP)
+GROUP BY p.id, p.sku, p.name, c.name
+ORDER BY quantity_sold DESC, revenue DESC
+LIMIT COALESCE($3::INTEGER, 5);
