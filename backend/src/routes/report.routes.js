@@ -1,17 +1,22 @@
 const express = require('express');
-const {
-  getProducts,
-  getProductById,
-  createProduct,
-  deleteProduct,
-} = require('../controllers/product.controller');
 const { authenticate } = require('../middlewares/auth');
+const { authorize } = require('../middlewares/role');
+const {
+  getRevenueReport,
+  getTopProductsReport,
+  getCustomerSpendingReport,
+  getDailyRevenueReport,
+  getLowStockReport,
+} = require('../controllers/report.controller');
 
 const router = express.Router();
 
-router.get('/', getProducts);
-router.get('/:id', getProductById);
-router.post('/', authenticate, createProduct);
-router.delete('/:id', authenticate, deleteProduct);
+router.use(authenticate, authorize('ADMIN'));
+
+router.get('/revenue', getRevenueReport);
+router.get('/top-products', getTopProductsReport);
+router.get('/customer-spending', getCustomerSpendingReport);
+router.get('/daily-revenue', getDailyRevenueReport);
+router.get('/low-stock', getLowStockReport);
 
 module.exports = router;
