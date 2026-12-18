@@ -1,0 +1,62 @@
+@base = http://localhost:3000/api
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbkBzaG9wLmxvY2FsIiwicm9sZSI6IkFETUlOIiwiZnVsbE5hbWUiOiJRdWFuIFRyaSBWaWVuIERlbW8iLCJpYXQiOjE3OTc2MDExMzEsImV4cCI6MTc5NzY4NzUzMX0.CopjcgrjCHHqRKBfPaoQ9yqQG499qEhnp6L873Stdf4
+
+### 1. Đăng nhập admin lấy token (200)
+// Expect: { success: true, token, user: { id, email, role: "ADMIN" } }
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@shop.local",
+  "password": "123456"
+}
+
+### 2. Lấy thông tin user hiện tại (200)
+// Expect: { success: true, data: { id, full_name, email, role: "ADMIN" } }
+GET {{base}}/auth/me
+Authorization: Bearer {{token}}
+
+### 3. Đăng ký admin mới (201)
+// Expect: { success: true, data: { id, full_name, email, role: "ADMIN" } }
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Admin Test 02",
+  "email": "admin02.test@shop.local",
+  "password": "123456"
+}
+
+### 4. Đăng ký trùng email (409)
+// Expect: { success: false, message: "Email da ton tai" }
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Admin Trung Email",
+  "email": "admin@shop.local",
+  "password": "123456"
+}
+
+### 5. Đăng nhập thiếu mật khẩu (400)
+// Expect: { success: false, message: "Vui long nhap email va password" }
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@shop.local"
+}
+
+### 6. Đăng nhập sai mật khẩu (401)
+// Expect: { success: false, message: "Email hoac mat khau khong dung" }
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@shop.local",
+  "password": "wrongpassword"
+}
+
+### 7. Gọi /auth/me thiếu token (401)
+// Expect: { success: false, message: "Thieu token xac thuc (Bearer token)" }
+GET {{base}}/auth/me
