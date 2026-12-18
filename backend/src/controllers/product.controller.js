@@ -93,3 +93,5 @@ async function deleteProduct(req, res, next) {
   }
 }
 module.exports = { getProducts, getProductById, createProduct ,deleteProduct};
+
+
