@@ -1,0 +1,71 @@
+@base = http://localhost:3000/api
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbkBzaG9wLmxvY2FsIiwicm9sZSI6IkFETUlOIiwiZnVsbE5hbWUiOiJRdWFuIFRyaSBWaWVuIERlbW8iLCJpYXQiOjE3OTc2MDExMzEsImV4cCI6MTc5NzY4NzUzMX0.CopjcgrjCHHqRKBfPaoQ9yqQG499qEhnp6L873Stdf4
+
+### 1. Admin lấy danh sách khách hàng (200)
+// Expect: { success: true, items: [...], pagination: { page, limit, total } }
+GET {{base}}/customers?page=1&limit=10
+Authorization: Bearer {{token}}
+
+### 2. Admin lấy chi tiết 1 khách hàng (200)
+// Expect: { success: true, data: { id, full_name, phone, email, address } }
+GET {{base}}/customers/1
+Authorization: Bearer {{token}}
+
+### 3. Admin thêm khách hàng mới (201)
+// Expect: { success: true, data: { id, full_name, phone, email, address } }
+POST {{base}}/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Khach Hang Moi",
+  "phone": "0900009999",
+  "email": "khachmoi@shop.local",
+  "address": "123 Duong Test, TP.HCM"
+}
+
+### 4. Admin thêm khách hàng thiếu phone (400)
+// Expect: { success: false, message: "Can nhap day du fullName, phone va address" }
+POST {{base}}/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Khach Thieu Phone",
+  "address": "123 Duong Test"
+}
+
+### 5. Admin thêm khách hàng trùng phone (409)
+// Expect: { success: false, message: "So dien thoai da duoc su dung" }
+POST {{base}}/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Khach Trung Phone",
+  "phone": "0900009999",
+  "address": "123 Duong Test"
+}
+
+### 6. Customer tự đăng ký (201)
+// Expect: { success: true, token, customer: { id, full_name, phone, email } }
+POST {{base}}/customers/register
+Content-Type: application/json
+
+{
+  "fullName": "Khach Dang Ky Moi",
+  "phone": "0900008888",
+  "email": "khach8888@shop.local",
+  "address": "456 Duong Dang Ky, Ha Noi",
+  "password": "123456"
+}
+
+### 7. Customer đăng nhập (200)
+// Expect: { success: true, token, customer: { id, fullName, phone, email } }
+POST {{base}}/customers/login
+Content-Type: application/json
+
+{
+  "phone": "0900008888",
+  "password": "123456"
+}
