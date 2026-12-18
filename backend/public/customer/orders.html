@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Đơn hàng của tôi</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <header class="topbar-public">
+    <div class="brand">SHOP ONLINE</div>
+    <nav class="nav-public">
+      <a href="/index.html">Trang chủ</a>
+      <a href="/customer/orders.html" class="active">Đơn hàng</a>
+      <a href="/customer/profile.html">Thông tin</a>
+      <button id="btnLogout" class="btn btn-secondary btn-sm">Đăng xuất</button>
+    </nav>
+  </header>
+  <main class="container">
+    <h2>Đơn hàng của tôi</h2>
+    <div id="orders" class="grid grid-products"></div>
+  </main>
+  <script src="/assets/common.js"></script>
+  <script>
+    const TOKEN_KEY = 'shop_customer_token';
+    const INFO_KEY = 'shop_customer_info';
+    function getToken() { return localStorage.getItem(TOKEN_KEY); }
+    function clearSession() { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(INFO_KEY); }
+
+    if (!getToken()) { location.href = '/index.html'; }
+
+    async function api(path, options = {}) {
+      const token = getToken();
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`/api${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { clearSession(); location.href = '/index.html'; }
+      if (!res.ok) throw new Error(data.message || `Lỗi HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadOrders() {
+      const data = await api('/orders');
+      const list = data.items || [];
+      document.getElementById('orders').innerHTML = list.length
+        ? list.map((o) => `
+            <div class="card-product">
+              <h4>${o.order_code}</h4>
+              <p>Trạng thái: <b>${o.status}</b></p>
+              <p class="price">${formatMoney(o.total_amount)}</p>
+              <p class="stock">${new Date(o.created_at).toLocaleString('vi-VN')}</p>
+            </div>
+          `).join('')
+        : '<div class="empty-state">Chưa có đơn hàng</div>';
+    }
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      clearSession();
+      location.href = '/index.html';
+    });
+
+    loadOrders().catch((err) => alert(err.message));
+  </script>
+</body>
+</html>
