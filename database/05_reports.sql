@@ -1,4 +1,4 @@
--- 1. Báo cáo doanh thu theo danh mục & khoảng thời gian (JOIN + GROUP BY) 123456789123456789123
+-- 1. Báo cáo doanh thu theo danh mục & khoảng thời gian (JOIN + GROUP BY) 12345678912345678912
 SELECT
     c.id AS category_id,
     c.name AS category_name,
