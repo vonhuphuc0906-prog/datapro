@@ -36,3 +36,5 @@ Authorization: Bearer {{token}}
 ### 7. Báo cáo sản phẩm sắp hết hàng
 GET {{base}}/reports/low-stock?threshold=10
 Authorization: Bearer {{token}}
+### 8. Gọi báo cáo khi thiếu token (401)
+GET {{base}}/reports/revenue
