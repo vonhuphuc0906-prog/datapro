@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Online — Mua sắm phụ kiện công nghệ</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <header class="topbar-public">
+    <div class="brand">SHOP ONLINE</div>
+    <nav class="nav-public">
+      <a href="/index.html" class="active">Trang chủ</a>
+      <a href="/customer/orders.html" id="navOrders" class="hidden">Đơn hàng</a>
+      <a href="/customer/profile.html" id="navProfile" class="hidden">Thông tin</a>
+      <span id="navGuest">
+        <button id="btnLogin" class="btn btn-secondary btn-sm">Đăng nhập</button>
+        <button id="btnRegister" class="btn btn-primary btn-sm">Đăng ký</button>
+      </span>
+      <span id="navUser" class="hidden">
+        <span id="userName"></span>
+        <button id="btnLogout" class="btn btn-secondary btn-sm">Đăng xuất</button>
+      </span>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>Phụ kiện công nghệ cho góc làm việc của bạn</h1>
+    <p>Bàn phím cơ, chuột ergonomic, tai nghe studio, màn hình và phụ kiện chính hãng</p>
+  </section>
+
+  <main class="container">
+    <div class="section-head">
+      <h2>Danh mục</h2>
+    </div>
+    <div id="categories" class="grid-categories"></div>
+
+    <div class="section-head">
+      <h2 id="productsTitle">Sản phẩm</h2>
+      <span id="productsCount" class="section-count"></span>
+    </div>
+    <div id="products" class="grid grid-products"></div>
+  </main>
+
+  <footer class="footer-public">
+    © 2026 Shop Online — Demo đồ án
+  </footer>
+
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 id="authTitle">Đăng nhập</h3>
+      <div id="authError" class="alert alert-error hidden"></div>
+      <form id="authForm">
+        <div id="authFields"></div>
+        <div class="modal-footer">
+          <button type="button" id="authCancel" class="btn btn-outline">Hủy</button>
+          <button type="submit" id="authSubmit" class="btn btn-primary">Đăng nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  
+  <script src="/assets/common.js"></script>
+  <script>
+    const CUSTOMER_TOKEN_KEY = 'shop_customer_token';
+    const CUSTOMER_INFO_KEY = 'shop_customer_info';
+    let authMode = 'login';
+    let activeCategoryId = null;
+    let allCategories = [];
+
+    function getCustomerToken() { return localStorage.getItem(CUSTOMER_TOKEN_KEY); }
+    function getCustomerInfo() {
+      try { return JSON.parse(localStorage.getItem(CUSTOMER_INFO_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function setCustomerSession(token, customer) {
+      localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
+      localStorage.setItem(CUSTOMER_INFO_KEY, JSON.stringify(customer || {}));
+    }
+    function clearCustomerSession() {
+      localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+      localStorage.removeItem(CUSTOMER_INFO_KEY);
+    }
+
+    function updateNav() {
+      const token = getCustomerToken();
+      const user = getCustomerInfo();
+      document.getElementById('navGuest').classList.toggle('hidden', !!token);
+      document.getElementById('navUser').classList.toggle('hidden', !token);
+      document.getElementById('navOrders').classList.toggle('hidden', !token);
+      document.getElementById('navProfile').classList.toggle('hidden', !token);
+      if (token) document.getElementById('userName').textContent = user.fullName || user.phone || 'Khách';
+    }
+
+    async function api(path, options = {}) {
+      const token = getCustomerToken();
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`/api${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `Lỗi HTTP ${res.status}`);
+      return data;
+    }
+
+    function renderCategories() {
+      const total = allCategories.reduce((sum, c) => sum + (Number(c.product_count) || 0), 0);
+      const allChip = `
+        <button type="button" class="chip-cat ${activeCategoryId === null ? 'active' : ''}" data-id="all">
+          Tất cả <span class="chip-count">${total || ''}</span>
+        </button>
+      `;
+      const chips = allCategories.map((c) => `
+        <button type="button" class="chip-cat ${activeCategoryId === c.id ? 'active' : ''}" data-id="${c.id}">
+          ${escapeHtml(c.name)}
+          <span class="chip-count">${c.product_count ?? ''}</span>
+        </button>
+      `).join('');
+      document.getElementById('categories').innerHTML = allChip + chips;
+    }
+
+    async function loadCategories() {
+      const data = await api('/categories');
+      allCategories = Array.isArray(data) ? data : (data.items || data.data || []);
+      // Nếu API categories không trả product_count, tạm tính bằng cách gọi products sau
+      renderCategories();
+    }
+
+    async function loadProducts() {
+      const qs = activeCategoryId ? `?categoryId=${activeCategoryId}` : '';
+      const data = await api(`/products${qs}`);
+      const list = Array.isArray(data) ? data : (data.items || data.data || []);
+      const total = data.pagination?.total ?? list.length;
+      document.getElementById('productsCount').textContent = `${total} sản phẩm`;
+
+      const cat = activeCategoryId
+        ? allCategories.find((c) => c.id === activeCategoryId)
+        : null;
+      document.getElementById('productsTitle').textContent = cat ? `Sản phẩm — ${cat.name}` : 'Sản phẩm';
+
+      const container = document.getElementById('products');
+      if (!list.length) {
+        container.innerHTML = '<div class="empty-state">Chưa có sản phẩm trong danh mục này</div>';
+        return;
+      }
+
+      container.innerHTML = list.map((p) => {
+        const img = p.image_url || '/assets/img/placeholder.png';
+        const stock = Number(p.stock) || 0;
+        const stockClass = stock === 0 ? 'out' : stock <= 5 ? 'low' : '';
+        const stockLabel = stock === 0 ? 'Hết hàng' : `Còn ${stock}`;
+        return `
+          <div class="card-product" data-id="${p.id}">
+            <div class="thumb">
+              <img src="${img}" alt="${escapeHtml(p.name)}" loading="lazy" />
+              <span class="badge-stock ${stockClass}">${stockLabel}</span>
+            </div>
+            <span class="cat-tag">${escapeHtml(p.category_name || '')}</span>
+            <h4>${escapeHtml(p.name)}</h4>
+            <p class="sku">${escapeHtml(p.sku || '')}</p>
+            <p class="price">${formatMoney(p.price)}</p>
+            <button class="btn btn-primary btn-sm btn-buy" data-id="${p.id}" ${stock === 0 ? 'disabled' : ''}>
+              ${stock === 0 ? 'Hết hàng' : 'Mua ngay'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Click chip danh mục → lọc
+    document.getElementById('categories').addEventListener('click', async (e) => {
+      const chip = e.target.closest('.chip-cat');
+      if (!chip) return;
+      const id = chip.dataset.id;
+      activeCategoryId = id === 'all' ? null : Number(id);
+      renderCategories();
+      try {
+        await loadProducts();
+      } catch (err) {
+        document.getElementById('products').innerHTML =
+          `<div class="empty-state">Lỗi: ${escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    function openAuth(mode) {
+      authMode = mode;
+      document.getElementById('authTitle').textContent = mode === 'login' ? 'Đăng nhập' : 'Đăng ký';
+      document.getElementById('authSubmit').textContent = mode === 'login' ? 'Đăng nhập' : 'Đăng ký';
+      document.getElementById('authError').classList.add('hidden');
+
+      const fields = mode === 'login'
+        ? `
+          <div class="form-group"><label>Số điện thoại / Email</label><input name="identifier" required /></div>
+          <div class="form-group"><label>Mật khẩu</label><input name="password" type="password" required /></div>
+        `
+        : `
+          <div class="form-group"><label>Họ tên</label><input name="fullName" required /></div>
+          <div class="form-group"><label>Số điện thoại</label><input name="phone" required /></div>
+          <div class="form-group"><label>Email</label><input name="email" type="email" /></div>
+          <div class="form-group"><label>Địa chỉ</label><input name="address" required /></div>
+          <div class="form-group"><label>Mật khẩu (>= 6 ký tự)</label><input name="password" type="password" required /></div>
+        `;
+      document.getElementById('authFields').innerHTML = fields;
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function closeAuth() {
+      document.getElementById('authModal').classList.add('hidden');
+      document.getElementById('authForm').reset();
+    }
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('authError');
+      errBox.classList.add('hidden');
+      const fd = new FormData(e.target);
+      const payload = Object.fromEntries(fd.entries());
+
+      try {
+        let res;
+        if (authMode === 'login') {
+          const identifier = payload.identifier;
+          const body = identifier.includes('@')
+            ? { email: identifier, password: payload.password }
+            : { phone: identifier, password: payload.password };
+          res = await api('/customers/login', { method: 'POST', body: JSON.stringify(body) });
+        } else {
+          res = await api('/customers/register', { method: 'POST', body: JSON.stringify(payload) });
+        }
+        setCustomerSession(res.token, res.customer);
+        closeAuth();
+        updateNav();
+        loadProducts();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btnLogin').addEventListener('click', () => openAuth('login'));
+    document.getElementById('btnRegister').addEventListener('click', () => openAuth('register'));
+    document.getElementById('authCancel').addEventListener('click', closeAuth);
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      clearCustomerSession();
+      updateNav();
+      loadProducts();
+    });
+
+    document.getElementById('products').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.btn-buy');
+    if (!btn || btn.disabled) return;
+    if (!getCustomerToken()) {
+        openAuth('login');
+        return;
+    }
+    const productId = Number(btn.dataset.id);
+    const card = btn.closest('.card-product');
+    const productName = card?.querySelector('h4')?.textContent?.trim() || 'Sản phẩm';
+
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Đang đặt...';
+
+    try {
+        await api('/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+            items: [{ productId, quantity: 1 }],
+            note: 'Khach dat tu web',
+        }),
+        });
+
+        btn.textContent = '✓ Đã đặt';
+        showToast(`Đặt hàng "${productName}" thành công!`, 'success');
+
+        setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = oldText;
+        }, 1500);
+
+        // Tải lại để cập nhật tồn kho
+        loadProducts();
+    } catch (err) {
+        showToast(`Đặt hàng thất bại: ${err.message}`, 'error', 4000);
+        btn.disabled = false;
+        btn.textContent = oldText;
+    }
+    });
+
+    (async () => {
+      updateNav();
+      try { await loadCategories(); } catch (err) { console.error('categories:', err); }
+      try { await loadProducts(); } catch (err) { console.error('products:', err); }
+    })();
+  </script>
+</body>
+</html>
