@@ -1,0 +1,19 @@
+@base = http://localhost:3000/api
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbkBzaG9wLmxvY2FsIiwicm9sZSI6IkFETUlOIiwiZnVsbE5hbWUiOiJRdWFuIFRyaSBWaWVuIERlbW8iLCJpYXQiOjE3OTY5ODEwODUsImV4cCI6MTc5NzA2NzQ4NX0.pg7Azo_E5SM7RGPEigXMxuVNK9L1DVZWF7r93kRvmBc
+
+### Đăng nhập lấy token mới (nếu token hết hạn thì copy giá trị "token" dán vào @token ở trên)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@shop.local",
+  "password": "123456"
+}
+
+### 1. Báo cáo doanh thu theo danh mục (mặc định toàn thời gian)
+GET {{base}}/reports/revenue
+Authorization: Bearer {{token}}
+
+### 2. Báo cáo doanh thu theo danh mục & khoảng thời gian
+GET {{base}}/reports/revenue?from=2026-01-01&to=2026-12-31
+Authorization: Bearer {{token}}
