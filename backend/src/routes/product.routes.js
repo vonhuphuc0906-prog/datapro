@@ -15,3 +15,4 @@ router.post('/', authenticate, createProduct);
 router.delete('/:id', authenticate, deleteProduct);
 
 module.exports = router;
+
