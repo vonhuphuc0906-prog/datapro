@@ -1,0 +1,53 @@
+@base = http://localhost:3000/api
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbkBzaG9wLmxvY2FsIiwicm9sZSI6IkFETUlOIiwiZnVsbE5hbWUiOiJRdWFuIFRyaSBWaWVuIERlbW8iLCJpYXQiOjE3OTc2MDExMzEsImV4cCI6MTc5NzY4NzUzMX0.CopjcgrjCHHqRKBfPaoQ9yqQG499qEhnp6L873Stdf4
+
+### 1. Lấy danh sách sản phẩm (200) — public
+// Expect: { success: true, items: [{ id, sku, name, price, stock, image_url }] }
+GET {{base}}/products?page=1&limit=10
+
+### 2. Lọc sản phẩm theo danh mục (200) — public
+// Expect: { success: true, items: [...], pagination: { total } }
+GET {{base}}/products?categoryId=1
+
+### 3. Lấy chi tiết sản phẩm (200)
+// Expect: { success: true, data: { id, sku, name, price, stock, image_url } }
+GET {{base}}/products/1
+
+### 4. Lấy sản phẩm không tồn tại (404)
+// Expect: { success: false, message: "Khong tim thay san pham" }
+GET {{base}}/products/99999
+
+### 5. Admin tạo sản phẩm mới (201)
+// Expect: { success: true, data: { id, sku, name, price, stock } }
+POST {{base}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": 1,
+  "sku": "SP-TEST-001",
+  "name": "San pham test API",
+  "description": "Mo ta test",
+  "price": 299000,
+  "stock": 10,
+  "imageUrl": "/uploads/sp-0007.jpg"
+}
+
+### 6. Tạo sản phẩm thiếu tên / giá âm (400)
+// Expect: { success: false, message: "Thieu categoryId, sku, name hoac price khong hop le" }
+POST {{base}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": 1,
+  "sku": "SP-TEST-002",
+  "name": "San pham loi",
+  "price": -100,
+  "stock": 5
+}
+
+### 7. Admin xóa mềm sản phẩm (200)
+// Expect: { success: true, message: "Xoa san pham thanh cong" }
+DELETE {{base}}/products/7
+Authorization: Bearer {{token}}
